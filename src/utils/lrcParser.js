@@ -134,8 +134,8 @@ export function getActiveWordIndex(
   const elapsed = Math.max(0, effectiveTime - startMs);
   const progress = Math.min(0.999, elapsed / sungSpanMs);
 
-  // Weight word durations by character length (+2 base) for natural cadence
-  const weights = words.map((w) => Math.max(3, w.replace(/[^a-zA-Z0-9]/g, '').length + 2));
+  // Weight word durations by Unicode character length (+2 base) for natural cadence across all languages
+  const weights = words.map((w) => Math.max(3, w.replace(/[^\p{L}\p{N}]/gu, '').length + 2));
   const totalWeight = weights.reduce((sum, w) => sum + w, 0);
   const targetWeight = progress * totalWeight;
 

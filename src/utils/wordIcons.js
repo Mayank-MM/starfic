@@ -132,14 +132,59 @@ const WORD_ICON_MAP = {
   lightning: Zap,
   dead: Skull,
   die: Skull,
+  // Hindi / Urdu (transliterated + native scripts)
+  dil: Heart,
+  pyaar: Heart,
+  pyar: Heart,
+  ishq: Heart,
+  mohabbat: Heart,
+  raat: Moon,
+  chand: Moon,
+  chaand: Moon,
+  taare: Star,
+  sitare: Star,
+  waqt: Clock,
+  pal: Hourglass,
+  lamha: Hourglass,
+  baarish: CloudRain,
+  barish: CloudRain,
+  paani: Droplets,
+  pani: Droplets,
+  aag: Flame,
+  hawa: Wind,
+  subah: Sunrise,
+  shaam: Sun,
+  duniya: Globe,
+  aankhen: Eye,
+  ghar: Home,
+  shehar: MapPin,
+  दिल: Heart,
+  प्यार: Heart,
+  इश्क़: Heart,
+  रात: Moon,
+  चाँद: Moon,
+  तारे: Star,
+  बारिश: CloudRain,
+  वक्त: Clock,
+  दुनिया: Globe,
+  आग: Flame,
+  हवा: Wind,
+  دل: Heart,
+  پیار: Heart,
+  عشق: Heart,
+  رات: Moon,
+  چاند: Moon,
+  بارش: CloudRain,
+  وقت: Clock,
+  دنیا: Globe,
 };
 
 /**
- * Returns a matching Lucide icon component for a lyric word, or null.
+ * Returns a matching Lucide icon component for a lyric word (supports Unicode scripts), or null.
  * @param {string} rawWord
  */
 export function getIconForWord(rawWord) {
   if (!rawWord) return null;
-  const cleaned = rawWord.toLowerCase().replace(/[^a-z]/g, '');
+  const cleaned = rawWord.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
   return WORD_ICON_MAP[cleaned] || null;
 }

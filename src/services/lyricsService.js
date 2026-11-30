@@ -10,8 +10,8 @@ const lyricsCache = new Map();
 export function cleanTrackTitle(title) {
   if (!title) return '';
   return title
-    .replace(/\s*[-–—]\s*(remaster(ed)?|radio edit|live|acoustic|mono|stereo|deluxe|single version).*$/i, '')
-    .replace(/\s*\((feat\.|ft\.|with|remaster(ed)?|radio edit|deluxe).*?\)/gi, '')
+    .replace(/\s*[-–—]\s*(from\s+["'“].*?|coke studio.*|remaster(ed)?|radio edit|live|acoustic|unplugged|slowed.*|reverb.*|lofi|lo-fi|mono|stereo|deluxe|single version).*$/i, '')
+    .replace(/\s*\((from\s+["'“].*?|feat\.|ft\.|with|remaster(ed)?|radio edit|deluxe|unplugged|slowed.*|reverb.*).*?\)/gi, '')
     .replace(/\s*\[.*?\]/g, '')
     .trim();
 }
@@ -59,39 +59,44 @@ export async function fetchLyricsForTrack(track) {
     // Fall through to search endpoint
   }
 
-  // 2. Fallback to search endpoint with cleaned title
-  try {
-    const cleanedTitle = cleanTrackTitle(track.title);
-    const params = new URLSearchParams({
-      track_name: cleanedTitle,
-      artist_name: track.artist,
-    });
+  // 2. Fallback to search endpoint with cleaned title & primary artist
+  const cleanedTitle = cleanTrackTitle(track.title);
+  const primaryArtist = track.artist.split(/[,&]/)[0].trim();
 
-    const res = await fetch(`${LRCLIB_BASE}/search?${params.toString()}`, {
-      headers: { 'Lrclib-Client': 'starfic/1.0.0 (https://github.com/starfiction/starfic)' },
-    });
+  const searchAttempts = [
+    new URLSearchParams({ track_name: cleanedTitle, artist_name: track.artist }),
+    new URLSearchParams({ q: `${cleanedTitle} ${primaryArtist}`.trim() }),
+  ];
 
-    if (res.ok) {
-      const results = await res.json();
-      if (Array.isArray(results) && results.length > 0) {
-        // Prefer entries with syncedLyrics and closest duration
-        const sorted = [...results].sort((a, b) => {
-          const aSynced = a.syncedLyrics ? 1 : 0;
-          const bSynced = b.syncedLyrics ? 1 : 0;
-          if (aSynced !== bSynced) return bSynced - aSynced;
-          if (durationSec && a.duration && b.duration) {
-            return Math.abs(a.duration - durationSec) - Math.abs(b.duration - durationSec);
+  for (const params of searchAttempts) {
+    try {
+      const res = await fetch(`${LRCLIB_BASE}/search?${params.toString()}`, {
+        headers: { 'Lrclib-Client': 'starfic/1.0.0 (https://github.com/starfiction/starfic)' },
+      });
+
+      if (res.ok) {
+        const results = await res.json();
+        if (Array.isArray(results) && results.length > 0) {
+          const sorted = [...results].sort((a, b) => {
+            const aSynced = a.syncedLyrics ? 1 : 0;
+            const bSynced = b.syncedLyrics ? 1 : 0;
+            if (aSynced !== bSynced) return bSynced - aSynced;
+            if (durationSec && a.duration && b.duration) {
+              return Math.abs(a.duration - durationSec) - Math.abs(b.duration - durationSec);
+            }
+            return 0;
+          });
+
+          const normalized = normalizeLrclibResponse(sorted[0]);
+          if (normalized.synced.length > 0 || normalized.plain.length > 0 || normalized.instrumental) {
+            lyricsCache.set(cacheKey, normalized);
+            return normalized;
           }
-          return 0;
-        });
-
-        const normalized = normalizeLrclibResponse(sorted[0]);
-        lyricsCache.set(cacheKey, normalized);
-        return normalized;
+        }
       }
+    } catch {
+      // Ignore network errors and try next fallback
     }
-  } catch {
-    // Ignore network errors and return empty
   }
 
   const empty = { synced: [], plain: [], instrumental: false, source: 'not_found' };

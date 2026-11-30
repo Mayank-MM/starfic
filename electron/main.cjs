@@ -293,7 +293,7 @@ function runSmtc(action, seekMs = 0) {
     if (action === 'seek') {
       args.push('-SeekMs', String(Math.max(0, Math.round(seekMs))));
     }
-    execFile('powershell.exe', args, { windowsHide: true, timeout: 4000 }, (err, stdout) => {
+    execFile('powershell.exe', args, { windowsHide: true, timeout: 4000, encoding: 'utf8' }, (err, stdout) => {
       if (err || !stdout) {
         resolve({ found: false });
         return;

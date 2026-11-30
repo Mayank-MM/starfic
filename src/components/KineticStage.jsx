@@ -495,7 +495,7 @@ export function KineticStage({
         </>
       )}
 
-      <div className="kinetic-canvas">{renderLyrics()}</div>
+      <div className="kinetic-canvas" dir="auto">{renderLyrics()}</div>
 
       {!isLyricsFullscreen && (
         <div className="hero-footer-row">
