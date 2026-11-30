@@ -1,6 +1,6 @@
 # starfic
 
-A Verci-inspired kinetic synced-lyrics player and **Lumen** ambient border overlay for Spotify on Windows.
+A kinetic synced-lyrics desktop player and **Lumen** ambient border overlay for Spotify on Windows.
 
 > **No Spotify login or API setup required.** Just play any song in Spotify Desktop, open **starfic**, and lyrics sync automatically.
 
