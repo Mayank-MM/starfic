@@ -75,7 +75,8 @@ function StarficMainApp() {
   const [settingsOpen, setSettingsOpen] = useState(false);
 
   // Starfic aesthetic & layout state
-  const [selectedStyleId, setSelectedStyleId] = useState('fisheye-visual');
+  const initialParams = typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : null;
+  const [selectedStyleId, setSelectedStyleId] = useState(() => initialParams?.get('style') || 'fisheye-visual');
   const [screenMode, setScreenMode] = useState('studio'); // 'studio' | 'cinema' | 'compact'
   const [isLyricsFullscreen, setIsLyricsFullscreen] = useState(false);
   const [isLockScreenMode, setIsLockScreenMode] = useState(false);
@@ -85,7 +86,7 @@ function StarficMainApp() {
   const [fontFamily, setFontFamily] = useState(FONT_OPTIONS[0].family);
   const [useAlbumColors, setUseAlbumColors] = useState(true);
   const [blurInactive, setBlurInactive] = useState(true);
-  const [lumenBorder, setLumenBorder] = useState(false);
+  const [lumenBorder, setLumenBorder] = useState(() => initialParams?.get('lumen') === '1');
   const [lumenAllApps, setLumenAllApps] = useState(false);
   const [lumenColorMode, setLumenColorMode] = useState('auto'); // 'auto' | 'custom' | 'rainbow'
   const [lumenCustomColor, setLumenCustomColor] = useState('#38bdf8');
