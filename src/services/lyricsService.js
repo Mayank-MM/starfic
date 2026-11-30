@@ -1,0 +1,155 @@
+import { parseLrc } from '../utils/lrcParser';
+
+const LRCLIB_BASE = 'https://lrclib.net/api';
+const lyricsCache = new Map();
+
+/**
+ * Cleans common Spotify track suffixes (e.g. "- Remastered 2011", "(feat. X)")
+ * to improve fallback lyrics matching.
+ */
+export function cleanTrackTitle(title) {
+  if (!title) return '';
+  return title
+    .replace(/\s*[-–—]\s*(remaster(ed)?|radio edit|live|acoustic|mono|stereo|deluxe|single version).*$/i, '')
+    .replace(/\s*\((feat\.|ft\.|with|remaster(ed)?|radio edit|deluxe).*?\)/gi, '')
+    .replace(/\s*\[.*?\]/g, '')
+    .trim();
+}
+
+/**
+ * Fetches synced (or plain fallback) lyrics for a track from LRCLIB.
+ *
+ * @param {{ id?: string, title: string, artist: string, album?: string, durationMs?: number }} track
+ * @returns {Promise<{ synced: Array<{ timeMs: number, text: string }>, plain: string[], instrumental: boolean, source: string }>}
+ */
+export async function fetchLyricsForTrack(track) {
+  if (!track || !track.title || !track.artist) {
+    return { synced: [], plain: [], instrumental: false, source: 'none' };
+  }
+
+  const cacheKey = `${track.artist.toLowerCase()}::${track.title.toLowerCase()}`;
+  if (lyricsCache.has(cacheKey)) {
+    return lyricsCache.get(cacheKey);
+  }
+
+  const durationSec = track.durationMs ? Math.round(track.durationMs / 1000) : undefined;
+
+  // 1. Try exact match endpoint
+  try {
+    const params = new URLSearchParams({
+      track_name: track.title,
+      artist_name: track.artist,
+    });
+    if (track.album) params.set('album_name', track.album);
+    if (durationSec) params.set('duration', String(durationSec));
+
+    const res = await fetch(`${LRCLIB_BASE}/get?${params.toString()}`, {
+      headers: { 'Lrclib-Client': 'starfic/1.0.0 (https://github.com/starfiction/starfic)' },
+    });
+
+    if (res.ok) {
+      const data = await res.json();
+      const normalized = normalizeLrclibResponse(data);
+      if (normalized.synced.length > 0 || normalized.plain.length > 0 || normalized.instrumental) {
+        lyricsCache.set(cacheKey, normalized);
+        return normalized;
+      }
+    }
+  } catch {
+    // Fall through to search endpoint
+  }
+
+  // 2. Fallback to search endpoint with cleaned title
+  try {
+    const cleanedTitle = cleanTrackTitle(track.title);
+    const params = new URLSearchParams({
+      track_name: cleanedTitle,
+      artist_name: track.artist,
+    });
+
+    const res = await fetch(`${LRCLIB_BASE}/search?${params.toString()}`, {
+      headers: { 'Lrclib-Client': 'starfic/1.0.0 (https://github.com/starfiction/starfic)' },
+    });
+
+    if (res.ok) {
+      const results = await res.json();
+      if (Array.isArray(results) && results.length > 0) {
+        // Prefer entries with syncedLyrics and closest duration
+        const sorted = [...results].sort((a, b) => {
+          const aSynced = a.syncedLyrics ? 1 : 0;
+          const bSynced = b.syncedLyrics ? 1 : 0;
+          if (aSynced !== bSynced) return bSynced - aSynced;
+          if (durationSec && a.duration && b.duration) {
+            return Math.abs(a.duration - durationSec) - Math.abs(b.duration - durationSec);
+          }
+          return 0;
+        });
+
+        const normalized = normalizeLrclibResponse(sorted[0]);
+        lyricsCache.set(cacheKey, normalized);
+        return normalized;
+      }
+    }
+  } catch {
+    // Ignore network errors and return empty
+  }
+
+  const empty = { synced: [], plain: [], instrumental: false, source: 'not_found' };
+  lyricsCache.set(cacheKey, empty);
+  return empty;
+}
+
+const coverCache = new Map();
+
+/**
+ * Fallback album art lookup via iTunes Search API when SMTC thumbnail is unavailable.
+ */
+export async function fetchFallbackCoverUrl(title, artist) {
+  if (!title) return '';
+  const key = `${(artist || '').toLowerCase()}::${title.toLowerCase()}`;
+  if (coverCache.has(key)) return coverCache.get(key);
+
+  try {
+    const query = encodeURIComponent(`${cleanTrackTitle(title)} ${artist || ''}`.trim());
+    const res = await fetch(`https://itunes.apple.com/search?term=${query}&entity=song&limit=1`);
+    if (res.ok) {
+      const data = await res.json();
+      const art = data?.results?.[0]?.artworkUrl100;
+      if (art) {
+        const hiRes = art.replace('100x100bb', '300x300bb');
+        coverCache.set(key, hiRes);
+        return hiRes;
+      }
+    }
+  } catch {
+    // Ignore network errors
+  }
+
+  coverCache.set(key, '');
+  return '';
+}
+
+function normalizeLrclibResponse(data) {
+  if (!data) {
+    return { synced: [], plain: [], instrumental: false, source: 'not_found' };
+  }
+
+  if (data.instrumental) {
+    return { synced: [], plain: [], instrumental: true, source: 'lrclib' };
+  }
+
+  const { lines: synced } = data.syncedLyrics ? parseLrc(data.syncedLyrics) : { lines: [] };
+  const plain = data.plainLyrics
+    ? data.plainLyrics
+        .split(/\r?\n/)
+        .map((l) => l.trim())
+        .filter(Boolean)
+    : [];
+
+  return {
+    synced,
+    plain,
+    instrumental: false,
+    source: 'lrclib',
+  };
+}
