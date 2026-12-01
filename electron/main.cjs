@@ -322,6 +322,7 @@ function createLumenOverlayWindow() {
     y: bounds.y,
     width: bounds.width,
     height: bounds.height,
+    show: false,
     frame: false,
     transparent: true,
     backgroundColor: '#00000000',
@@ -340,7 +341,14 @@ function createLumenOverlayWindow() {
 
   lumenWindow.setAlwaysOnTop(true, 'screen-saver');
   lumenWindow.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true });
-  lumenWindow.setIgnoreMouseEvents(true, { forward: true });
+  // Omit { forward: true } so Windows applies pure WS_EX_TRANSPARENT (no hit-test/resize/restore interference)
+  lumenWindow.setIgnoreMouseEvents(true);
+
+  lumenWindow.once('ready-to-show', () => {
+    if (lumenWindow && !lumenWindow.isDestroyed()) {
+      lumenWindow.showInactive();
+    }
+  });
 
   const devUrl = process.env.VITE_DEV_SERVER_URL;
   if (devUrl) {
