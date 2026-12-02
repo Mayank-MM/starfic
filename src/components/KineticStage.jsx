@@ -34,6 +34,7 @@ export function KineticStage({
   alwaysOnTop,
   onToggleAlwaysOnTop,
   screenMode,
+  showCdObject,
   isLyricsFullscreen,
   isLockScreenMode,
   onExitLyricsFullscreen,
@@ -42,12 +43,20 @@ export function KineticStage({
   const [clockNow, setClockNow] = useState(() => new Date());
   const spotifyScrollRef = useRef(null);
   const spotifyActiveRef = useRef(null);
+  const cdCoverScrollRef = useRef(null);
+  const cdCoverActiveRef = useRef(null);
 
   useEffect(() => {
     if (activeStyle.layout === 'spotify-lyrics' && spotifyActiveRef.current && spotifyScrollRef.current) {
       spotifyActiveRef.current.scrollIntoView({ behavior: 'smooth', block: 'center' });
     }
   }, [activeIndex, activeStyle.layout]);
+
+  useEffect(() => {
+    if (showCdObject && cdCoverActiveRef.current && cdCoverScrollRef.current) {
+      cdCoverActiveRef.current.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+  }, [activeIndex, showCdObject]);
 
   useEffect(() => {
     if (!isLockScreenMode) return;
@@ -74,6 +83,81 @@ export function KineticStage({
   const safeWordIdx = Math.max(0, Math.min(words.length - 1, activeWordIndex));
 
   const renderLyrics = () => {
+    if (showCdObject) {
+      return (
+        <div className="cd-inline-wrap">
+          <div className="cd-assembly large">
+            {/* Rotating CD Disc attached on the right */}
+            <div
+              className={`cd-disc ${isPlaying ? 'spinning' : 'paused'}`}
+              onClick={onTogglePlay}
+              title={isPlaying ? 'Click CD to pause' : 'Click CD to play'}
+            >
+              {track?.coverUrl && (
+                <img className="cd-disc-art" src={track.coverUrl} alt={track?.title || 'CD Art'} />
+              )}
+              <div className="cd-disc-grooves" />
+              <div className="cd-disc-sheen" />
+              <div className="cd-disc-ring" />
+              <div className="cd-disc-hub" />
+              <div className="cd-disc-hole" />
+            </div>
+
+            {/* Concept 2: Clear Acrylic Jewel Case with Ribbed Spine & Corner Hinge Pins */}
+            <div className="cd-jewel-case ref-case concept-2">
+              <div className="cd-spine ribbed">
+                <span className="cd-hinge-pin top" />
+                <span className="cd-hinge-pin bottom" />
+              </div>
+              <div className="cd-corner-notch top-right" />
+              <div className="cd-corner-notch bottom-right" />
+              <div className="cd-cover-frame translucent">
+                <div className="cd-cover-lyrics-scrim" />
+                <div className="cd-cover-lyrics-scroll" ref={cdCoverScrollRef}>
+                  {isLoading ? (
+                    <div className="cd-cover-status">Loading lyrics...</div>
+                  ) : instrumental ? (
+                    <div className="cd-cover-status">Instrumental</div>
+                  ) : syncedLines && syncedLines.length > 0 ? (
+                    <div className="cd-cover-lyrics-list">
+                      {syncedLines.map((line, idx) => {
+                        const isActive = idx === activeIndex;
+                        const isPassed = activeIndex >= 0 && idx < activeIndex;
+                        return (
+                          <div
+                            key={`${line.timeMs}-${idx}`}
+                            ref={isActive ? cdCoverActiveRef : null}
+                            className={`cd-cover-lyric-line ${
+                              isActive ? 'active' : isPassed ? 'passed' : 'upcoming'
+                            }`}
+                            onClick={() => onSeekToLine(line.timeMs)}
+                            title="Click to jump to this line"
+                          >
+                            {line.text}
+                          </div>
+                        );
+                      })}
+                    </div>
+                  ) : plainLines && plainLines.length > 0 ? (
+                    <div className="cd-cover-lyrics-list">
+                      {plainLines.map((line, i) => (
+                        <div key={i} className="cd-cover-lyric-line passed">
+                          {line}
+                        </div>
+                      ))}
+                    </div>
+                  ) : (
+                    <div className="cd-cover-status">Play a song in Spotify</div>
+                  )}
+                </div>
+                <div className="cd-plastic-glare" />
+              </div>
+            </div>
+          </div>
+        </div>
+      );
+    }
+
     if (isLoading) {
       return <div className="stage-placeholder">Loading synced lyrics...</div>;
     }

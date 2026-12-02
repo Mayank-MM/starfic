@@ -80,6 +80,7 @@ function StarficMainApp() {
   const [screenMode, setScreenMode] = useState('studio'); // 'studio' | 'cinema' | 'compact'
   const [isLyricsFullscreen, setIsLyricsFullscreen] = useState(false);
   const [isLockScreenMode, setIsLockScreenMode] = useState(false);
+  const [showCdObject, setShowCdObject] = useState(false);
   const [alwaysOnTop, setAlwaysOnTop] = useState(false);
   const [lyricOffsetMs, setLyricOffsetMs] = useState(0);
   const [fontSize, setFontSize] = useState('2.15rem');
@@ -528,9 +529,16 @@ function StarficMainApp() {
       {lumenBorder && <div className="lumen-border-overlay" aria-hidden="true" />}
       <div
         className={`stage-backdrop ${screenMode !== 'studio' || isLyricsFullscreen ? 'cinema-mode' : ''} ${
-          activeStyle.categoryId === 'native' ? 'native-black-bg' : ''
+          activeStyle.categoryId === 'native' && !showCdObject ? 'native-black-bg' : ''
         }`}
       />
+      {showCdObject && track?.coverUrl && (
+        <div
+          className="cd-bg-cover"
+          style={{ backgroundImage: `url("${track.coverUrl}")` }}
+          aria-hidden="true"
+        />
+      )}
       <div className="film-grain" />
 
       {!isLyricsFullscreen && (
@@ -542,6 +550,8 @@ function StarficMainApp() {
           screenMode={screenMode}
           onChangeScreenMode={handleChangeScreenMode}
           onEnterLyricsFullscreen={enterLyricsFullscreen}
+          showCdObject={showCdObject}
+          onToggleCdObject={() => setShowCdObject((v) => !v)}
           useAlbumColors={useAlbumColors}
           onToggleAlbumColors={setUseAlbumColors}
           blurInactive={blurInactive}
@@ -588,6 +598,7 @@ function StarficMainApp() {
           alwaysOnTop={alwaysOnTop}
           onToggleAlwaysOnTop={handleToggleAlwaysOnTop}
           screenMode={screenMode}
+          showCdObject={showCdObject}
           isLyricsFullscreen={isLyricsFullscreen}
           isLockScreenMode={isLockScreenMode}
           onExitLyricsFullscreen={exitLyricsFullscreen}

@@ -10,6 +10,8 @@ export function TitleBar({
   screenMode,
   onChangeScreenMode,
   onEnterLyricsFullscreen,
+  showCdObject,
+  onToggleCdObject,
   useAlbumColors,
   onToggleAlbumColors,
   blurInactive,
@@ -36,7 +38,11 @@ export function TitleBar({
 
   return (
     <header className="topbar">
-      <div className="brand-name">starfic</div>
+      <div className="brand-name">
+        <span className="brand-star">✦</span>
+        <span className="brand-word">star</span>
+        <span className="brand-word-accent">fic</span>
+      </div>
 
       <div className="topbar-center no-drag">
         <div className="pill-nav">
@@ -258,6 +264,14 @@ export function TitleBar({
         </div>
 
         <div className="source-pill">
+          <button
+            type="button"
+            className={`source-dot-btn ${showCdObject ? 'demo-active' : ''}`}
+            onClick={onToggleCdObject}
+            title="Switch between Lyrics & CD Album Cover"
+          >
+            <Disc3 size={13} />
+          </button>
           <button
             type="button"
             className={`source-dot-btn ${lumenBorder ? 'demo-active' : ''}`}
