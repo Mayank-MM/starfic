@@ -198,12 +198,15 @@ export function KineticStage({
       }
       return (
         <div className="stage-placeholder">
+          {track?.coverUrl && (
+            <img className="no-lyrics-cover" src={track.coverUrl} alt={track.title || 'Album art'} />
+          )}
           <div>No synced lyrics found for this track.</div>
           {onOpenCustomLyrics && !isLyricsFullscreen && (
             <button
               type="button"
               className="selected-pill"
-              style={{ marginTop: 14 }}
+              style={{ marginTop: 12 }}
               onClick={onOpenCustomLyrics}
             >
               Search or Add .lrc Lyrics

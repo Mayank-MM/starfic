@@ -1460,9 +1460,22 @@ html.lumen-only-bg #root,
 }
 
 .stage-placeholder {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
   color: rgba(255, 255, 255, 0.65);
   font-size: 1rem;
   text-align: center;
+}
+
+.no-lyrics-cover {
+  width: 210px;
+  height: 210px;
+  border-radius: 16px;
+  object-fit: cover;
+  margin-bottom: 18px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  box-shadow: 0 22px 48px rgba(0, 0, 0, 0.55);
 }
 
 /* Spotify Lyrics Style */
