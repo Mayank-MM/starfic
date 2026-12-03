@@ -11,6 +11,9 @@ A kinetic synced-lyrics desktop player and **Lumen** ambient border overlay for 
 ### Kinetic Lyrics + Lumen Border (`Fisheye Visual`)
 ![starfic Fisheye Visual with Lumen Border](assets/showcase-main.png)
 
+### Clear Acrylic CD Jewel Case + Rotating Album Disc
+![starfic CD Jewel Case Mode](assets/showcase-cd.png)
+
 | Spotify Lyrics Style | Native Design (iMessage + Maps) |
 | :---: | :---: |
 | ![Spotify Lyrics Style](assets/showcase-spotify.png) | ![Native Design Style](assets/showcase-native.png) |

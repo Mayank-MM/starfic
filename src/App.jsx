@@ -82,7 +82,7 @@ function StarficMainApp() {
   const [screenMode, setScreenMode] = useState('studio'); // 'studio' | 'cinema' | 'compact'
   const [isLyricsFullscreen, setIsLyricsFullscreen] = useState(false);
   const [isLockScreenMode, setIsLockScreenMode] = useState(false);
-  const [showCdObject, setShowCdObject] = useState(false);
+  const [showCdObject, setShowCdObject] = useState(() => initialParams?.get('cd') === '1');
   const [alwaysOnTop, setAlwaysOnTop] = useState(false);
   const [lyricOffsetMs, setLyricOffsetMs] = useState(0);
   const [fontSize, setFontSize] = useState('2.15rem');
