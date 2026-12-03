@@ -38,6 +38,7 @@ export function KineticStage({
   isLyricsFullscreen,
   isLockScreenMode,
   onExitLyricsFullscreen,
+  onOpenCustomLyrics,
 }) {
   const [showExitHint, setShowExitHint] = useState(false);
   const [clockNow, setClockNow] = useState(() => new Date());
@@ -147,7 +148,19 @@ export function KineticStage({
                       ))}
                     </div>
                   ) : (
-                    <div className="cd-cover-status">Play a song in Spotify</div>
+                    <div className="cd-cover-status">
+                      <div>No lyrics found</div>
+                      {onOpenCustomLyrics && (
+                        <button
+                          type="button"
+                          className="popover-chip"
+                          style={{ marginTop: 8 }}
+                          onClick={onOpenCustomLyrics}
+                        >
+                          Add / Search Lyrics
+                        </button>
+                      )}
+                    </div>
                   )}
                 </div>
                 <div className="cd-plastic-glare" />
@@ -183,7 +196,21 @@ export function KineticStage({
           </div>
         );
       }
-      return <div className="stage-placeholder">Play a song in Spotify to sync lyrics.</div>;
+      return (
+        <div className="stage-placeholder">
+          <div>No synced lyrics found for this track.</div>
+          {onOpenCustomLyrics && !isLyricsFullscreen && (
+            <button
+              type="button"
+              className="selected-pill"
+              style={{ marginTop: 14 }}
+              onClick={onOpenCustomLyrics}
+            >
+              Search or Add .lrc Lyrics
+            </button>
+          )}
+        </div>
+      );
     }
 
     const layout = activeStyle.layout;

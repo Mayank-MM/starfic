@@ -2,6 +2,73 @@ import { parseLrc } from '../utils/lrcParser';
 
 const LRCLIB_BASE = 'https://lrclib.net/api';
 const lyricsCache = new Map();
+const CUSTOM_LYRICS_PREFIX = 'starfic_custom_lyrics_';
+
+function getTrackStorageKey(track) {
+  if (!track?.title) return '';
+  return `${CUSTOM_LYRICS_PREFIX}${(track.artist || '').toLowerCase()}::${track.title.toLowerCase()}`;
+}
+
+export function saveCustomLyrics(track, rawText) {
+  const key = getTrackStorageKey(track);
+  if (!key || !rawText?.trim()) return null;
+
+  const { lines: synced } = parseLrc(rawText);
+  const data =
+    synced.length > 0
+      ? { synced, plain: [], instrumental: false, source: 'custom' }
+      : {
+          synced: [],
+          plain: rawText
+            .split(/\r?\n/)
+            .map((l) => l.trim())
+            .filter(Boolean),
+          instrumental: false,
+          source: 'custom',
+        };
+
+  localStorage.setItem(key, JSON.stringify(data));
+  const cacheKey = `${(track.artist || '').toLowerCase()}::${track.title.toLowerCase()}`;
+  lyricsCache.set(cacheKey, data);
+  return data;
+}
+
+export function getCustomLyrics(track) {
+  try {
+    const key = getTrackStorageKey(track);
+    if (!key) return null;
+    const raw = localStorage.getItem(key);
+    return raw ? JSON.parse(raw) : null;
+  } catch {
+    return null;
+  }
+}
+
+export async function searchLrclibManual(query) {
+  if (!query?.trim()) return [];
+  try {
+    const params = new URLSearchParams({ q: query.trim() });
+    const res = await fetch(`${LRCLIB_BASE}/search?${params.toString()}`, {
+      headers: { 'Lrclib-Client': 'starfic/1.0.0 (https://github.com/starfiction/starfic)' },
+    });
+    if (!res.ok) return [];
+    const results = await res.json();
+    return Array.isArray(results) ? results.slice(0, 8) : [];
+  } catch {
+    return [];
+  }
+}
+
+export function applyLrclibMatch(track, match) {
+  const normalized = normalizeLrclibResponse(match);
+  const key = getTrackStorageKey(track);
+  if (key) {
+    localStorage.setItem(key, JSON.stringify(normalized));
+  }
+  const cacheKey = `${(track.artist || '').toLowerCase()}::${track.title.toLowerCase()}`;
+  lyricsCache.set(cacheKey, normalized);
+  return normalized;
+}
 
 /**
  * Cleans common Spotify track suffixes (e.g. "- Remastered 2011", "(feat. X)")
@@ -28,6 +95,11 @@ export async function fetchLyricsForTrack(track) {
   }
 
   const cacheKey = `${track.artist.toLowerCase()}::${track.title.toLowerCase()}`;
+  const custom = getCustomLyrics(track);
+  if (custom) {
+    lyricsCache.set(cacheKey, custom);
+    return custom;
+  }
   if (lyricsCache.has(cacheKey)) {
     return lyricsCache.get(cacheKey);
   }

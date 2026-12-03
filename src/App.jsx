@@ -18,6 +18,7 @@ import { getActiveLineIndex, getActiveWordIndex } from './utils/lrcParser';
 import { TitleBar } from './components/TitleBar';
 import { KineticStage } from './components/KineticStage';
 import { SettingsModal } from './components/SettingsModal';
+import { CustomLyricsModal } from './components/CustomLyricsModal';
 
 function LumenOnlyOverlay() {
   const [colors, setColors] = useState(['#311b92', '#880e4f', '#c46f38']);
@@ -73,6 +74,7 @@ function StarficMainApp() {
   const [smtcActive, setSmtcActive] = useState(false);
   const [authError, setAuthError] = useState('');
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [customLyricsOpen, setCustomLyricsOpen] = useState(false);
 
   // Starfic aesthetic & layout state
   const initialParams = typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : null;
@@ -602,8 +604,21 @@ function StarficMainApp() {
           isLyricsFullscreen={isLyricsFullscreen}
           isLockScreenMode={isLockScreenMode}
           onExitLyricsFullscreen={exitLyricsFullscreen}
+          onOpenCustomLyrics={() => setCustomLyricsOpen(true)}
         />
       </main>
+
+      <CustomLyricsModal
+        key={track?.id || 'none'}
+        isOpen={customLyricsOpen}
+        onClose={() => setCustomLyricsOpen(false)}
+        track={track}
+        onLyricsApplied={(data) => {
+          setSyncedLines(data.synced || []);
+          setPlainLines(data.plain || []);
+          setInstrumental(Boolean(data.instrumental));
+        }}
+      />
 
       <SettingsModal
         isOpen={settingsOpen}
